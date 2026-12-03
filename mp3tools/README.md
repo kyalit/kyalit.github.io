@@ -1,11 +1,11 @@
 # MP3 Trimmer + Joiner
 
-Two small web tools (index.html = Trim, join.html = Join) that trim the start/end of songs or join several into one MP3, all in the browser.
+Two small web tools (index.html = home, trim.html = Trim, join.html = Join) that trim the start/end of songs or join several into one MP3, all in the browser.
 No server, no uploads, no build step. Works offline once opened (installable as a PWA).
 
 ## Put it on GitHub Pages
 1. Create a new GitHub repository (e.g. `mp3-trimmer`) and upload **all files in this folder**
-   (index.html, join.html, lame.js, sw.js, manifest.webmanifest, the icons folder, LAME-LICENSE.txt).
+   (index.html, trim.html, join.html, lame.js, sw.js, manifest.webmanifest, the icons folder, LAME-LICENSE.txt).
 2. Repo → **Settings → Pages** → Source: **Deploy from a branch**, Branch: `main`, folder `/ (root)` → Save.
 3. After a minute your site is at `https://<your-username>.github.io/mp3-trimmer/`.
 4. Open it on your phone in Chrome → menu → **Install app / Add to Home screen**.
