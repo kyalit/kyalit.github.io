@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MP3 Trimmer</title>
+<meta name="description" content="Trim the start and end of your MP3 files right in your browser. Nothing is uploaded.">
+<meta name="theme-color" content="#1c2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#f5f6fa; --card:#ffffff; --ink:#1b2033; --muted:#6a7189; --line:#e1e4ee;
+  --accent:#3b5bdb; --accent-ink:#ffffff; --accent-soft:#e8edff; --ok:#1f8f4e; --err:#c92a2a;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10131f; --card:#1a1f31; --ink:#eceef6; --muted:#9aa1ba; --line:#2a3048;
+        --accent:#7c93ff; --accent-ink:#0d1226; --accent-soft:#252c4d; --ok:#4ccf86; --err:#ff8787;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:8px 0 2px}
+.sub{color:var(--muted);margin:0 0 18px}
+.drop{border:2px dashed var(--line);border-radius:16px;background:var(--card);padding:28px 16px;text-align:center;
+  cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over,.drop:focus-visible{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.drop b{display:block;font-size:1.05rem;margin-bottom:4px}
+.drop span{color:var(--muted);font-size:.92rem}
+button,select,input[type=text]{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:42px}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}
+.toolbar .grow{flex:1}
+.toolbar label{color:var(--muted);font-size:.92rem;display:flex;gap:8px;align-items:center}
+select{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
+#list{display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.dur{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+.fields label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+input[type=text]{width:100%;background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
+input.bad{border-color:var(--err)}
+.result{font-size:.92rem;color:var(--muted);min-height:1.4em;margin:2px 0 10px}
+.result.err{color:var(--err)}
+.result strong{color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:1 1 120px;min-width:90px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.status{font-size:.88rem;color:var(--muted)}
+.status.ok{color:var(--ok)}
+.status.err{color:var(--err)}
+.x{margin-left:auto;border:none;background:transparent;color:var(--muted);padding:6px 10px;min-height:36px}
+.help{margin-top:28px;color:var(--muted);font-size:.9rem}
+.help summary{cursor:pointer;color:var(--ink)}
+.help ul{padding-left:20px}
+footer{margin-top:28px;color:var(--muted);font-size:.82rem}
+footer a{color:inherit}
+.empty{display:none}
+@media (max-width:480px){.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>MP3 Trimmer</h1>
+  <p class="sub">Cut the start and end off your songs. Everything happens on your device &mdash; no uploads.</p>
+
+  <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose audio files">
+    <b>Tap to choose songs, or drop files here</b>
+    <span>MP3, M4A, WAV, OGG &mdash; you can pick several at once</span>
+    <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" multiple hidden>
+  </div>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <label>Quality
+      <select id="kbps"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option></select>
+    </label>
+    <span class="grow"></span>
+    <button id="clear">Clear all</button>
+    <button id="all" class="primary">Trim all &amp; download ZIP</button>
+  </div>
+
+  <div id="list" aria-live="polite"></div>
+
+  <details class="help">
+    <summary>How to use</summary>
+    <ul>
+      <li><b>Cut from start</b>: how much to remove from the beginning, e.g. <code>5</code>, <code>0:07</code> or <code>1:05.5</code>.</li>
+      <li><b>Cut from end</b>: how much to remove from the end, in the same format. Leave blank or <code>0</code> to keep it.</li>
+      <li>The line under the boxes shows the new length and which part is kept. Use <b>Preview</b> to hear it first.</li>
+      <li>Your original files are never changed. Trimmed copies are named <i>&ldquo;&hellip; (trimmed).mp3&rdquo;</i>.</li>
+    </ul>
+  </details>
+
+  <footer>
+    MP3 encoding by <a href="https://lame.sourceforge.net/" target="_blank" rel="noopener">LAME</a> (via lamejs, LGPL).
+    Only use this with audio you have the right to edit.
+  </footer>
+</main>
+
+<script src="lame.js"></script>
+<script>
+"use strict";
+(() => {
+  const $ = s => document.querySelector(s);
+  const list = $("#list"), drop = $("#drop"), fileInput = $("#file");
+  const toolbar = $("#toolbar"), kbpsSel = $("#kbps");
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;                       // shared context for decoding + preview
+  const getCtx = () => ctx || (ctx = new AC());
+  const items = [];                     // {id, file, buffer, el, ...}
+  let nextId = 1, playing = null;
+
+  /* ---------- time helpers ---------- */
+  function parseTime(str) {
+    str = (str || "").trim().replace(",", ".");
+    if (str === "") return 0;
+    if (!/^\d+(\.\d+)?(:\d+(\.\d+)?){0,2}$/.test(str)) return NaN;
+    const parts = str.split(":").map(Number);
+    return parts.reduce((acc, p) => acc * 60 + p, 0);
+  }
+  function fmt(t) {
+    if (!isFinite(t)) return "–";
+    t = Math.max(0, t);
+    const m = Math.floor(t / 60), s = t - m * 60;
+    return m + ":" + (s < 10 ? "0" : "") + (s % 1 ? s.toFixed(1) : String(Math.floor(s)));
+  }
+  const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  /* ---------- file intake ---------- */
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener("change", () => { addFiles([...fileInput.files]); fileInput.value = ""; });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => addFiles([...e.dataTransfer.files]));
+
+  async function addFiles(files) {
+    for (const file of files) {
+      if (!(file.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i.test(file.name))) continue;
+      const it = { id: nextId++, file, buffer: null, startEl: null, endEl: null };
+      items.push(it);
+      buildCard(it);
+      updateToolbar();
+      try {
+        const data = await file.arrayBuffer();
+        it.buffer = await getCtx().decodeAudioData(data);
+        it.el.querySelector(".dur").textContent = fmt(it.buffer.duration);
+        it.el.querySelectorAll("input,.btn-prev,.btn-go").forEach(n => n.disabled = false);
+        recalc(it);
+      } catch (err) {
+        setStatus(it, "Couldn't read this file (unsupported or damaged).", "err");
+        it.el.querySelector(".dur").textContent = "";
+      }
+    }
+  }
+
+  function buildCard(it) {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `
+      <div class="top">
+        <div class="name">${esc(it.file.name)}</div>
+        <div class="dur">reading…</div>
+      </div>
+      <div class="fields">
+        <div><label for="s${it.id}">Cut from start</label>
+          <input type="text" id="s${it.id}" inputmode="decimal" autocomplete="off" placeholder="0" disabled></div>
+        <div><label for="e${it.id}">Cut from end</label>
+          <input type="text" id="e${it.id}" inputmode="decimal" autocomplete="off" placeholder="0" disabled></div>
+      </div>
+      <div class="result"></div>
+      <div class="actions">
+        <button class="btn-prev" disabled>▶ Preview</button>
+        <button class="btn-go primary" disabled>Trim &amp; download</button>
+        <div class="bar"><i></i></div>
+        <span class="status"></span>
+        <button class="x" title="Remove" aria-label="Remove ${esc(it.file.name)}">✕</button>
+      </div>`;
+    it.el = el;
+    it.startEl = el.querySelector(`#s${it.id}`);
+    it.endEl = el.querySelector(`#e${it.id}`);
+    [it.startEl, it.endEl].forEach(i => i.addEventListener("input", () => { stopPreview(); recalc(it); }));
+    el.querySelector(".btn-prev").addEventListener("click", () => togglePreview(it));
+    el.querySelector(".btn-go").addEventListener("click", () => trimOne(it, true));
+    el.querySelector(".x").addEventListener("click", () => removeItem(it));
+    list.appendChild(el);
+  }
+
+  function removeItem(it) {
+    if (playing && playing.it === it) stopPreview();
+    items.splice(items.indexOf(it), 1);
+    it.el.remove();
+    updateToolbar();
+  }
+  $("#clear").addEventListener("click", () => { stopPreview(); [...items].forEach(removeItem); });
+  function updateToolbar() { toolbar.hidden = items.length === 0; }
+
+  /* ---------- trim math ---------- */
+  function getRange(it) {
+    if (!it.buffer) return { ok: false, msg: "" };
+    const s = parseTime(it.startEl.value), e = parseTime(it.endEl.value);
+    it.startEl.classList.toggle("bad", isNaN(s));
+    it.endEl.classList.toggle("bad", isNaN(e));
+    if (isNaN(s) || isNaN(e)) return { ok: false, msg: "Use seconds or m:ss, like 5 or 1:05." };
+    const dur = it.buffer.duration, keepFrom = s, keepTo = dur - e;
+    if (keepTo - keepFrom < 0.5) return { ok: false, msg: `Too much cut – the song is only ${fmt(dur)} long.` };
+    return { ok: true, from: keepFrom, to: keepTo };
+  }
+  function recalc(it) {
+    const r = getRange(it), out = it.el.querySelector(".result");
+    out.classList.toggle("err", !r.ok && !!r.msg);
+    if (!r.ok) { out.textContent = r.msg; return; }
+    out.innerHTML = `New length <strong>${fmt(r.to - r.from)}</strong> &middot; keeps ${fmt(r.from)} → ${fmt(r.to)}`;
+  }
+  function setStatus(it, text, cls = "") {
+    const s = it.el.querySelector(".status");
+    s.textContent = text; s.className = "status " + cls;
+  }
+  function setProgress(it, p) {
+    const bar = it.el.querySelector(".bar");
+    bar.style.display = p == null ? "none" : "block";
+    if (p != null) bar.firstElementChild.style.width = Math.round(p * 100) + "%";
+  }
+
+  /* ---------- preview ---------- */
+  function stopPreview() {
+    if (!playing) return;
+    const { src, it } = playing; playing = null;
+    src.onended = null; try { src.stop(); } catch (_) {}
+    it.el.querySelector(".btn-prev").textContent = "▶ Preview";
+  }
+  async function togglePreview(it) {
+    if (playing && playing.it === it) { stopPreview(); return; }
+    stopPreview();
+    const r = getRange(it); if (!r.ok) return;
+    const c = getCtx(); if (c.state === "suspended") await c.resume();
+    const src = c.createBufferSource();
+    src.buffer = it.buffer; src.connect(c.destination);
+    src.start(0, r.from, r.to - r.from);
+    src.onended = () => { if (playing && playing.src === src) stopPreview(); };
+    playing = { src, it };
+    it.el.querySelector(".btn-prev").textContent = "■ Stop";
+  }
+
+  /* ---------- MP3 encoding ---------- */
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  function floatToInt16(f32) {
+    const out = new Int16Array(f32.length);
+    for (let i = 0; i < f32.length; i++) {
+      const v = Math.max(-1, Math.min(1, f32[i]));
+      out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    return out;
+  }
+  async function encodeMp3(buffer, from, to, kbps, onProgress) {
+    const sr = buffer.sampleRate;
+    const ch = Math.min(2, buffer.numberOfChannels);
+    const a = Math.max(0, Math.floor(from * sr));
+    const b = Math.min(buffer.length, Math.ceil(to * sr));
+    const left = floatToInt16(buffer.getChannelData(0).subarray(a, b));
+    const right = ch === 2 ? floatToInt16(buffer.getChannelData(1).subarray(a, b)) : null;
+    const enc = new lamejs.Mp3Encoder(ch, sr, kbps);
+    const parts = [], BLOCK = 1152 * 20;
+    for (let i = 0, n = 0; i < left.length; i += BLOCK, n++) {
+      const l = left.subarray(i, i + BLOCK);
+      const buf = ch === 2 ? enc.encodeBuffer(l, right.subarray(i, i + BLOCK)) : enc.encodeBuffer(l);
+      if (buf.length) parts.push(new Uint8Array(buf));
+      if (n % 10 === 0) { onProgress(i / left.length); await tick(); }
+    }
+    const end = enc.flush();
+    if (end.length) parts.push(new Uint8Array(end));
+    onProgress(1);
+    return new Blob(parts, { type: "audio/mpeg" });
+  }
+
+  const outName = f => f.name.replace(/\.[^.\\/]+$/, "") + " (trimmed).mp3";
+
+  function download(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+
+  async function trimOne(it, save) {
+    const r = getRange(it);
+    if (!r.ok) { setStatus(it, r.msg || "Fix the values first.", "err"); return null; }
+    const btn = it.el.querySelector(".btn-go");
+    btn.disabled = true; setStatus(it, "Working…"); setProgress(it, 0);
+    try {
+      const blob = await encodeMp3(it.buffer, r.from, r.to, +kbpsSel.value, p => setProgress(it, p));
+      if (save) download(blob, outName(it.file));
+      setStatus(it, save ? "Done ✓ saved to your downloads" : "Done ✓", "ok");
+      return blob;
+    } catch (err) {
+      console.error(err); setStatus(it, "Something went wrong while encoding.", "err"); return null;
+    } finally {
+      btn.disabled = false; setProgress(it, null);
+    }
+  }
+
+  /* ---------- ZIP (store, no compression; MP3 doesn't shrink anyway) ---------- */
+  const crcTable = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+  async function makeZip(files) { // [{name, data:Uint8Array}]
+    const enc = new TextEncoder(), chunks = [], central = [];
+    let offset = 0;
+    const dt = new Date();
+    const dosTime = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1);
+    const dosDate = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+    for (const f of files) {
+      const nameB = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint16(8, 0, true); h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true);
+      h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true);
+      h.setUint16(26, nameB.length, true); h.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(h.buffer), nameB, f.data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true);
+      c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true);
+      c.setUint16(28, nameB.length, true); c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), nameB);
+      offset += 30 + nameB.length + size;
+      await tick();
+    }
+    const cdSize = central.reduce((n, p) => n + p.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+    e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+    return new Blob([...chunks, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+  }
+
+  $("#all").addEventListener("click", async () => {
+    const btn = $("#all"); btn.disabled = true;
+    const ready = items.filter(i => i.buffer);
+    const out = [], used = new Set();
+    try {
+      for (const it of ready) {
+        const blob = await trimOne(it, false);
+        if (!blob) continue;
+        let name = outName(it.file), n = 2;
+        while (used.has(name)) name = outName(it.file).replace(/\.mp3$/, ` ${n++}.mp3`);
+        used.add(name);
+        out.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      if (out.length) download(await makeZip(out), "trimmed-songs.zip");
+    } finally { btn.disabled = false; }
+  });
+
+  /* ---------- offline / install ---------- */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
