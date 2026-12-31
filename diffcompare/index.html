@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diff Compare</title>
+<meta name="claude:search" content="A side-by-side diff checker for text, code, JSON, Word documents, PDFs and images. Paste, drop or open two versions and see added and removed lines in split or unified view, with word highlights, changed JSON fields, an image slider and changed pixels, on a dark navy editor-style page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0a1424;--card:#0f1d35;--raise:#142a4b;--ink:#e6edf8;--mute:#8ea2c2;--line:#203658;--accent:#2f74e8;--on:#fff;
+--delk:#ff6b5b;--del:#3a1a27;--delw:#7d2b36;--addk:#2dd4bf;--add:#0e3a43;--addw:#176a66;--warn:#f7b733;
+--kw:#9ab8ff;--str:#ffd27a;--num:#7fdcff;--com:#6d82a6;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--ui:"Red Hat Text",system-ui,sans-serif;--glow1:#173561;--glow2:#0f3340;--stripe:#ffffff08;--soft:#bcd0e6;--shade:#000;color-scheme:dark}
+:root.light{--bg:#f3f6fb;--card:#fff;--raise:#eef2f8;--ink:#14213a;--mute:#5b6b85;--line:#d6deea;--accent:#2563eb;
+--delk:#d93a2b;--del:#fdeceb;--delw:#f6bfb8;--addk:#0d8f83;--add:#e1f5f2;--addw:#a3e0d6;--warn:#b7701b;
+--kw:#3b4cc0;--str:#a15c00;--num:#0b6ea8;--com:#7a879c;--glow1:#dbe7fb;--glow2:#d7f1ee;--stripe:#14213a0d;--soft:#4b5b75;--shade:#8894a8;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:14px/1.45 var(--ui);background:radial-gradient(70% 50% at 15% 0,var(--glow1),transparent 70%),radial-gradient(50% 40% at 100% 10%,var(--glow2),transparent 70%),var(--bg) fixed;min-height:100vh}
+.wrap{max-width:1480px;margin:0 auto;padding:28px 32px 40px}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled),select:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=file]{position:absolute;opacity:0;width:1px}input[type=checkbox]{accent-color:var(--addk);width:16px;height:16px;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:700px){.wrap{padding:16px 12px 28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 24px;margin-bottom:20px}
+h1{margin:0;font:800 44px/1.05 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--delk),#ff9a5b 45%,var(--addk));-webkit-background-clip:text;background-clip:text;color:transparent}
+#lead{margin:8px 0 0;color:var(--mute)}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:470px}
+.private{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--addk) 55%,transparent);background:color-mix(in srgb,var(--addk) 11%,transparent);color:var(--addk)}
+.private svg{flex:none;margin-top:1px}
+.private b{display:block;color:var(--ink);font-size:15px}.private span{color:var(--soft);font-size:13.5px;line-height:1.45}
+.side .seg button{padding:5px 14px}
+.tag{margin:0;color:var(--mute);font-size:14px}
+@media(max-width:700px){h1{font-size:32px}.side{align-items:stretch;max-width:none}.side .seg{align-self:flex-end}.tag{display:none}}
+</style>
+<header>
+ <div><h1>Diff <span>Compare</span></h1><p id="lead">Filled with two sample configs so you can see it working. Paste over them with your own.</p></div>
+ <div class="side">
+  <div class="seg" id="themes" role="group" aria-label="Theme"><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
+  <div class="private"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Private by design</b><span>Nothing is uploaded or stored. Your text and files are compared on this device and disappear when you close or reload the page.</span></div></div>
+  <p class="tag">Compares text, code, JSON, Word, PDF and images.</p>
+ </div>
+</header>
+<style>
+#editors{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pane{--side:var(--delk);min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;position:relative;box-shadow:0 10px 30px -18px var(--shade)}
+#pb{--side:var(--addk)}
+.pane:focus-within{border-color:color-mix(in srgb,var(--side) 60%,var(--line))}
+.ph{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ph label.t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.ph label.t::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--side);box-shadow:0 0 10px var(--side)}
+.meta{color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;text-align:center}
+.links{justify-self:end;display:flex;gap:12px}
+.link{color:var(--side);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0}
+.link:hover{filter:brightness(1.2)}
+.link:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+textarea{display:block;width:100%;height:240px;min-height:120px;resize:vertical;border:0;outline:0;background:none;color:var(--ink);padding:12px 14px;font:13px/1.65 var(--mono);white-space:pre;overflow:auto;tab-size:4}
+textarea::placeholder{color:var(--mute)}
+.thumb{height:240px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--mute);overflow:hidden}
+.thumb img{max-width:100%;max-height:100%}
+.pane.drop::after{content:"Drop to open this file";position:absolute;inset:6px;display:grid;place-items:center;border:2px dashed var(--side);border-radius:10px;background:var(--card);opacity:.96;pointer-events:none;font-weight:700;font-size:17px}
+@media(max-width:800px){#editors{grid-template-columns:1fr;gap:12px}textarea,.thumb{height:180px}}
+</style>
+<div id="editors">
+ <div class="pane" id="pa"><div class="ph"><label class="t" for="a">Original</label><span class="meta" id="ma"></span><span class="links"><button class="link" id="ra" hidden>Remove file</button><label class="link">Open file<input type="file" id="fa" multiple></label></span></div><textarea id="a" spellcheck="false" placeholder="Paste the original, or drop a file here"></textarea><div class="thumb" id="ta" hidden></div></div>
+ <div class="pane" id="pb"><div class="ph"><label class="t" for="b">Changed</label><span class="meta" id="mb"></span><span class="links"><button class="link" id="rb" hidden>Remove file</button><label class="link">Open file<input type="file" id="fb" multiple></label></span></div><textarea id="b" spellcheck="false" placeholder="Paste the changed version, or drop a file here"></textarea><div class="thumb" id="tb" hidden></div></div>
+</div>
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:22px 0 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--raise)}
+.seg button{border:0;border-radius:0;background:none;padding:7px 16px}.seg button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+select{padding:7px 8px}
+.bar label{display:flex;gap:7px;align-items:center;cursor:pointer;font-weight:500}
+.nav{display:flex;align-items:center;gap:6px}.nav button{padding:6px 11px}#pos{min-width:58px;text-align:center;font-variant-numeric:tabular-nums;color:var(--mute)}
+#stats{margin-left:auto;display:flex;gap:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.chg{color:var(--warn)}.minus{color:var(--delk)}.plus{color:var(--addk)}
+.textonly{display:contents}body.media .textonly,body.media #copy{display:none}
+@media(max-width:700px){#stats{margin-left:0;width:100%}}
+</style>
+<div class="bar">
+ <span class="textonly">
+  <div class="seg" role="group" aria-label="Layout"><button id="split">Split</button><button id="uni">Unified</button></div>
+  <select id="kind" aria-label="Compare as"><option value="auto">Auto-detect</option><option value="text">Plain text</option><option value="code">Code</option><option value="json">JSON</option></select>
+  <label><input type="checkbox" id="ws"> Ignore whitespace</label>
+  <label><input type="checkbox" id="cs"> Ignore case</label>
+  <label><input type="checkbox" id="fold" checked> Hide unchanged</label>
+  <label><input type="checkbox" id="wrapl" checked> Wrap</label>
+  <div class="nav"><button id="prev" aria-label="Previous change" title="Previous change (P)">↑</button><span id="pos" title="Highlighted blocks. Neighbouring changes share one block."></span><button id="next" aria-label="Next change" title="Next change (N)">↓</button></div>
+ </span>
+ <button id="swap">Swap</button>
+ <button id="copy" class="textonly-btn">Copy patch</button>
+ <button id="clear">Clear</button>
+ <span id="stats" role="status"></span>
+</div>
+<style>
+#fields{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-bottom:14px;max-height:220px;overflow:auto;font:13px/1.8 var(--mono);overflow-wrap:anywhere}
+#fields summary{cursor:pointer;font:700 15px var(--ui)}
+#fields del{color:var(--delk)}#fields ins{color:var(--addk);text-decoration:none}
+.result{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#out{flex:1;min-width:0;max-height:calc(100vh - 60px);min-height:200px;overflow:auto;font:13px/1.75 var(--mono)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+#out.nowrap table{table-layout:auto;width:max-content;min-width:100%}#out.nowrap td{white-space:pre}
+th{position:sticky;top:0;z-index:1;background:var(--raise);text-align:left;font:700 14px var(--ui);padding:8px 14px 8px 66px;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th+th{border-left:1px solid var(--line)}
+td{vertical-align:top;padding:0 10px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
+td.n{text-align:right;color:var(--mute);user-select:none;padding:0 10px 0 6px;opacity:.8}
+col.n{width:56px}col.s{width:22px}
+table.sp td:nth-child(3){border-left:1px solid var(--line)}
+td.del{background:var(--del)}td.add{background:var(--add)}
+td.n.del{box-shadow:inset 3px 0 var(--delk)}td.n.add{box-shadow:inset 3px 0 var(--addk)}
+td.none{background:repeating-linear-gradient(135deg,var(--stripe) 0 6px,transparent 6px 12px)}
+mark{color:inherit}.del mark{background:var(--delw)}.add mark{background:var(--addw)}
+.kw{color:var(--kw)}.str{color:var(--str)}.num{color:var(--num)}.com{color:var(--com);font-style:italic}
+.gap td{text-align:center;background:var(--raise);padding:4px;border-block:1px solid var(--line)}
+.gap button{border:0;background:none;color:var(--mute);width:100%;padding:0;font:500 13px var(--ui)}
+.gap button:hover{color:var(--ink)}
+tr.cur td.n:first-child{box-shadow:inset 4px 0 var(--warn)}
+.msg{min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:28px;text-align:center;color:var(--mute);font:15px var(--ui)}
+.msg b{color:var(--ink);font-size:19px}
+#map{flex:0 0 14px;position:relative;border-left:1px solid var(--line);background:var(--raise);cursor:pointer}
+#map i{position:absolute;min-height:3px;pointer-events:none}
+#map .d{left:1px;width:5px;background:var(--delk)}#map .a{right:1px;width:5px;background:var(--addk)}
+#map .v{left:0;right:0;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.img{padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;font:14px var(--ui)}
+.pair{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;width:100%}.pair figure{margin:0;flex:1 1 280px;min-width:0;text-align:center}
+.pair img{max-width:100%;max-height:60vh;border:2px solid var(--delk);border-radius:6px}.pair figure+figure img{border-color:var(--addk)}
+.stack{position:relative;max-width:100%}.stack canvas{display:block;max-width:100%;max-height:60vh}.stack canvas+canvas{position:absolute;inset:0;width:100%;height:100%}
+.img input[type=range]{width:min(460px,90%);accent-color:var(--accent)}.dim{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:5;background:var(--ink);color:var(--bg);font-weight:600;border-radius:10px;padding:9px 16px;display:flex;gap:12px;align-items:center;max-width:92vw;box-shadow:0 10px 30px #0008}
+#toast button{background:none;color:inherit;border-color:currentColor;padding:2px 10px}
+.keys{color:var(--mute);font-size:13px;margin:12px 0 0}
+kbd{font:12px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--raise)}
+@media(max-width:700px){#out{max-height:75vh}.keys{display:none}}
+</style>
+<div id="fields" hidden></div>
+<div class="result"><div id="out"></div><div id="map" title="Change map: click to jump" aria-hidden="true"></div></div>
+<p class="keys"><kbd>N</kbd> next change, <kbd>P</kbd> previous change. Drop two files at once to fill both sides, or paste a screenshot.</p>
+</div>
+<div id="toast" role="status" hidden><span id="tm"></span><button id="undo" hidden>Undo</button></div>
+<script>
+// Myers diff, linear space. Returns [type, aIndex, bIndex] with type ' ', '-' or '+'.
+function diff(a,b){
+  const ops=[];
+  function middle(a0,a1,b0,b1){
+    const n=a1-a0,m=b1-b0,max=Math.ceil((n+m)/2),off=max+1,delta=n-m,odd=delta&1;
+    const f=new Int32Array(2*max+3),r=new Int32Array(2*max+3);
+    for(let d=0;d<=max;d++){
+      if(d>4000)return null; // give up on hugely different inputs
+      for(let k=-d;k<=d;k+=2){
+        let x=(k===-d||(k!==d&&f[off+k-1]<f[off+k+1]))?f[off+k+1]:f[off+k-1]+1,y=x-k;
+        const sx=x,sy=y;
+        while(x<n&&y<m&&a[a0+x]===b[b0+y]){x++;y++}
+        f[off+k]=x;
+        const c=delta-k;
+        if(odd&&c>=-(d-1)&&c<=d-1&&x+r[off+c]>=n)return[sx,sy,x,y];
+      }
+      for(let k=-d;k<=d;k+=2){
+        let x=(k===-d||(k!==d&&r[off+k-1]<r[off+k+1]))?r[off+k+1]:r[off+k-1]+1,y=x-k;
+        const sx=x,sy=y;
+        while(x<n&&y<m&&a[a1-1-x]===b[b1-1-y]){x++;y++}
+        r[off+k]=x;
+        const c=delta-k;
+        if(!odd&&c>=-d&&c<=d&&x+f[off+c]>=n)return[n-x,m-y,n-sx,m-sy];
+      }
+    }
+    return null;
+  }
+  function walk(a0,a1,b0,b1){
+    while(a0<a1&&b0<b1&&a[a0]===b[b0])ops.push([' ',a0++,b0++]);
+    const tail=[];
+    while(a0<a1&&b0<b1&&a[a1-1]===b[b1-1])tail.push([' ',--a1,--b1]);
+    const s=(a0<a1&&b0<b1)?middle(a0,a1,b0,b1):null;
+    if(s){
+      const[x,y,u,v]=s;
+      walk(a0,a0+x,b0,b0+y);
+      walk(a0+x,a0+u,b0+y,b0+v);
+      walk(a0+u,a1,b0+v,b1);
+    }else{
+      for(let i=a0;i<a1;i++)ops.push(['-',i,b0]);
+      for(let j=b0;j<b1;j++)ops.push(['+',a1,j]);
+    }
+    for(let i=tail.length-1;i>=0;i--)ops.push(tail[i]);
+  }
+  walk(0,a.length,0,b.length);
+  return ops;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let fieldCount=0,view='split',kind='auto',shown='text',opened=new Set(),ops=[],A=[],B=[],cur=-1,starts=[],timer,toastTimer,undoState=null,imgView='side',seq=0,sample=false;
+const names={a:'',b:''},media={a:null,b:null};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const lines=t=>{if(!t)return[];const l=t.replace(/\r\n?/g,'\n').split('\n');if(l[l.length-1]==='')l.pop();return l};
+const norm=s=>{if($('ws').checked)s=s.replace(/\s+/g,'');if($('cs').checked)s=s.toLowerCase();return s};
+
+function words(x,y){
+  const re=/\s+|[\p{L}\p{N}_]+|./gu,p=x.match(re)||[],q=y.match(re)||[];
+  let l='',r='',same=0;
+  if(p.length+q.length>3000)return[esc(x),esc(y)];
+  const parts=diff(p.map(norm),q.map(norm));
+  for(const[t,i,j]of parts)if(t===' '&&p[i].trim())same+=p[i].length;
+  // mostly unrelated lines: highlighting every word is just noise
+  if(same<.25*Math.max(x.trim().length,y.trim().length))return[esc(x),esc(y)];
+  for(const[t,i,j]of parts){
+    if(t===' '){l+=esc(p[i]);r+=esc(q[j])}
+    else if(t==='-')l+='<mark>'+esc(p[i])+'</mark>';
+    else r+='<mark>'+esc(q[j])+'</mark>';
+  }
+  return[l,r];
+}
+// rows: {l:index|null, r:index|null, c:changed}
+function pair(){
+  const rows=[];let d=[],a=[];
+  const flush=()=>{for(let i=0;i<Math.max(d.length,a.length);i++)rows.push({l:d[i]??null,r:a[i]??null,c:true});d=[];a=[]};
+  for(const[t,i,j]of ops){
+    if(t===' '){flush();rows.push({l:i,r:j,c:false})}
+    else (t==='-'?d:a).push(t==='-'?i:j);
+  }
+  flush();return rows;
+}
+const cell=(i,html,cls)=>`<td class="n ${cls}">${i===null?'':i+1}</td><td class="${cls}">${html}</td>`;
+function rowHTML(x){
+  let l=x.l===null?'':esc(A[x.l]),r=x.r===null?'':esc(B[x.r]);
+  if(x.c&&x.l!==null&&x.r!==null)[l,r]=words(A[x.l],B[x.r]);
+  return[l,r];
+}
+function body(rows){
+  const keep=rows.map(()=>!$('fold').checked);
+  rows.forEach((x,i)=>{if(x.c)for(let k=Math.max(0,i-3);k<=Math.min(rows.length-1,i+3);k++)keep[k]=true});
+  let h='',i=0;
+  const span=view==='split'?4:4;
+  while(i<rows.length){
+    if(!keep[i]){
+      let j=i;while(j<rows.length&&!keep[j])j++;
+      if(!opened.has(i)){h+=`<tr class="gap" data-from="${i}"><td colspan="${span}"><button>··· ${j-i} unchanged line${j-i>1?'s':''}, show</button></td></tr>`;i=j;continue}
+      for(let k=i;k<j;k++)keep[k]=true;
+    }
+    if(view==='split'){
+      const x=rows[i],[l,r]=rowHTML(x);
+      h+=`<tr${x.c?' data-c':''}>`+cell(x.l,l,x.c?(x.l===null?'none':'del'):'')+cell(x.r,r,x.c?(x.r===null?'none':'add'):'')+'</tr>';i++;
+    }else if(!rows[i].c){
+      const x=rows[i];h+=`<tr><td class="n">${x.l+1}</td><td class="n">${x.r+1}</td><td></td><td>${esc(B[x.r])}</td></tr>`;i++;
+    }else{
+      let del='',add='';
+      for(;i<rows.length&&rows[i].c;i++){
+        const x=rows[i],[l,r]=rowHTML(x);
+        if(x.l!==null)del+=`<tr data-c><td class="n del">${x.l+1}</td><td class="n del"></td><td class="del">−</td><td class="del">${l}</td></tr>`;
+        if(x.r!==null)add+=`<tr data-c><td class="n add"></td><td class="n add">${x.r+1}</td><td class="add">+</td><td class="add">${r}</td></tr>`;
+      }
+      h+=del+add;
+    }
+  }
+  const cols=view==='split'?'<col class="n"><col><col class="n"><col>':'<col class="n"><col class="n"><col class="s"><col>';
+  return`<table class="${view==='split'?'sp':'un'}"><colgroup>${cols}</colgroup><tbody>${h}</tbody></table>`;
+}
+const name=s=>names[s]||(s==='a'?'Original':'Changed');
+const has=s=>!!(media[s]||$(s).value);
+function toast(m,canUndo){
+  $('tm').textContent=m;$('undo').hidden=!canUndo;$('toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,canUndo?8000:3500);
+}
+const size=n=>n<1024?n+' bytes':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+
+// ---- JSON: keep numbers exactly as written, sort keys so order doesn't count
+function parseJSON(t){
+  JSON.parse(t);
+  return JSON.parse(t.replace(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,m=>m[0]==='"'?m:`"\\u0001${m}"`));
+}
+const sortKeys=v=>Array.isArray(v)?v.map(sortKeys):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sortKeys(v[k])])):v;
+const show=v=>JSON.stringify(v,null,2).replace(/"\\u0001([^"]*)"/g,'$1');
+function fieldChanges(x,y,path,found){
+  if(found.length>500)return;
+  const obj=v=>v&&typeof v==='object';
+  if(obj(x)&&obj(y)&&Array.isArray(x)===Array.isArray(y)){
+    for(const k of new Set([...Object.keys(x),...Object.keys(y)])){
+      const p=Array.isArray(x)?`${path}[${k}]`:path?`${path}.${k}`:k;
+      if(!Object.hasOwn(x,k))found.push([p,undefined,y[k]]);
+      else if(!Object.hasOwn(y,k))found.push([p,x[k]]);
+      else fieldChanges(x[k],y[k],p,found);
+    }
+  }else if(show(x)!==show(y))found.push([path||'(whole value)',x,y]);
+}
+const brief=v=>{const s=show(v).replace(/\s*\n\s*/g,' ');return esc(s.length>80?s.slice(0,77)+'…':s)};
+function looksLikeCode(t){
+  const l=t.split('\n').filter(x=>x.trim()).slice(0,200);
+  const hits=l.filter(x=>/[;{}]\s*$|^\s*(def|class|function|const|let|var|import|from .+ import|#include|public|private|return|if ?\(|for ?\(|SELECT\b|<\/?[a-z][^>]*>)|=>|\):\s*$/.test(x)).length;
+  return l.length>0&&hits/l.length>.25;
+}
+// ---- syntax colors
+const TOKENS=/(\/\/.*$|^\s*#.*$|\/\*.*?\*\/|<!--.*?-->)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|(\b(?:abstract|async|await|break|case|catch|class|const|continue|def|default|del|do|elif|else|enum|export|extends|false|False|finally|fn|for|from|func|function|if|implements|import|in|interface|is|lambda|let|match|new|None|not|null|of|or|and|package|private|protected|public|return|self|static|struct|super|switch|this|throw|true|True|try|type|typeof|undefined|var|void|while|with|yield|SELECT|FROM|WHERE|JOIN|GROUP|ORDER|BY|INSERT|UPDATE|DELETE)\b)/g;
+function paint(cell){
+  const found=[...cell.textContent.matchAll(TOKENS)];
+  if(!found.length)return;
+  const walker=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT),nodes=[];
+  let at=0,n;while((n=walker.nextNode())){nodes.push([n,at]);at+=n.length}
+  for(const[node,from]of nodes){
+    const text=node.data,end=from+text.length,frag=document.createDocumentFragment();let done=0;
+    for(const m of found){
+      const s=Math.max(m.index,from)-from,e=Math.min(m.index+m[0].length,end)-from;
+      if(e<=s)continue;
+      const span=document.createElement('span');span.className=['com','str','num','kw'][m.slice(1).findIndex(g=>g!==undefined)];
+      span.textContent=text.slice(s,e);frag.append(text.slice(done,s),span);done=e;
+    }
+    if(done){frag.append(text.slice(done));node.replaceWith(frag)}
+  }
+}
+// ---- page state
+function chrome(){
+  const isMedia=!!(media.a||media.b);
+  document.body.classList.toggle('media',isMedia);
+  $('lead').hidden=!sample;
+  $('clear').disabled=!has('a')&&!has('b');
+  for(const s of['a','b']){
+    const m=media[s],n=lines($(s).value).length;
+    $('m'+s).textContent=m?`${names[s]}, ${size(m.size)}`:[names[s],n?`${n} line${n>1?'s':''}`:''].filter(Boolean).join(', ');
+    $(s).hidden=!!m;$('t'+s).hidden=!m;$('r'+s).hidden=!m;
+    const html=!m?'':m.kind==='image'?`<img alt="${s==='a'?'Original':'Changed'} image" src="${m.url}">`:'This file has no readable text, so it is compared byte by byte.';
+    if($('t'+s).dataset.h!==html){$('t'+s).innerHTML=html;$('t'+s).dataset.h=html}
+  }
+}
+const message=(title,sub)=>`<div class="msg"><b>${title}</b>${sub||''}</div>`;
+function render(){
+  const out=$('out');cur=-1;seq++;
+  chrome();
+  out.classList.toggle('nowrap',!$('wrapl').checked);
+  fieldCount=0;$('fields').hidden=true;$('stats').innerHTML='';$('copy').disabled=true;ops=[];
+  $('kind').options[0].text='Auto-detect';
+  if(media.a||media.b)renderMedia();
+  else if(!has('a')||!has('b'))out.innerHTML=has('a')||has('b')?message(`Add the ${has('a')?'changed':'original'} version`,'The differences appear here as soon as both sides have something.'):message('Nothing to compare yet','Paste or drop two versions above.');
+  else renderText();
+  starts=[...out.querySelectorAll('tr[data-c]')].filter(r=>!r.previousElementSibling?.hasAttribute('data-c'));
+  if(!media.a&&!media.b&&ops.length){
+    const plus=ops.filter(o=>o[0]==='+').length,minus=ops.filter(o=>o[0]==='-').length,h=starts.length;
+    const head=shown==='json'&&fieldCount?`${fieldCount} field${fieldCount>1?'s':''} changed`:`${h} change${h>1?'s':''}`;
+    if(h)$('stats').innerHTML=`<span class="chg">${head}</span><span class="minus" title="Lines removed or changed in the original">−${minus} line${minus===1?'':'s'}</span><span class="plus" title="Lines added or changed in the new version">+${plus} line${plus===1?'':'s'}</span>`;
+  }
+  position();drawMap();
+}
+// put the changed side's keys in the original's order, so moved keys don't count as changes
+function align(o,n){
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(Array.isArray(o)&&Array.isArray(n))return n.map((v,i)=>i<o.length?align(o[i],v):v);
+  if(!obj(o)||!obj(n))return n;
+  const r={};
+  for(const k of Object.keys(o))if(Object.hasOwn(n,k))r[k]=align(o[k],n[k]);
+  for(const k of Object.keys(n))if(!Object.hasOwn(o,k))r[k]=n[k];
+  return r;
+}
+function renderText(){
+  let x=$('a').value,y=$('b').value,j=null,warn='';
+  if(kind==='json'||kind==='auto'){
+    let side='original';
+    try{const p=parseJSON(x);side='changed';const q=parseJSON(y);j=[p,align(p,q)]}
+    catch(e){if(kind==='json')warn=`The ${side} side isn't valid JSON, so it's compared as plain text.`}
+    if(j&&kind==='auto'&&!j.every(v=>v&&typeof v==='object'))j=null;
+  }
+  shown=j?'json':kind==='code'||(kind==='auto'&&(looksLikeCode(x)||looksLikeCode(y)))?'code':'text';
+  if(kind==='auto')$('kind').options[0].text='Auto-detect: '+{json:'JSON',code:'code',text:'text'}[shown];
+  if(j){x=show(j[0]);y=show(j[1])}
+  A=lines(x);B=lines(y);
+  ops=diff(A.map(norm),B.map(norm));
+  const plus=ops.filter(o=>o[0]==='+').length,minus=ops.filter(o=>o[0]==='-').length;
+  $('copy').disabled=!(plus||minus);
+  if(warn)toast(warn);
+  const out=$('out');
+  if(!plus&&!minus){
+    const exact=$('a').value===$('b').value;
+    $('stats').innerHTML='<span class="plus">No differences</span>';
+    out.innerHTML=message(exact?'The two versions are identical':j?'Same JSON data':'No differences with these settings',exact?'':j?'Only key order or formatting differs.':'Line endings, the final newline, or ignored whitespace or case may still differ.');
+    return;
+  }
+  out.innerHTML=body(pair());
+  if(view==='split'){
+    const t=out.querySelector('table'),r=t.createTHead().insertRow();
+    for(const s of['a','b']){const th=document.createElement('th');th.colSpan=2;th.textContent=name(s);r.append(th)}
+  }
+  if(shown!=='text'&&A.length+B.length<8000)
+    for(const c of out.querySelectorAll(view==='split'?'tbody tr:not(.gap) td:not(.n)':'tbody tr:not(.gap) td:last-child'))paint(c);
+  if(j){
+    const f=[];fieldChanges(j[0],j[1],'',f);fieldCount=f.length;
+    if(f.length){
+      const open=$('fields').querySelector('details')?.open??false;
+      $('fields').innerHTML=`<details${open?' open':''}><summary>Changed fields</summary>${f.slice(0,500).map(([k,o,n])=>`<div>${esc(k)}: ${o===undefined?`<ins>added ${brief(n)}</ins>`:n===undefined?`<del>removed ${brief(o)}</del>`:`<del>${brief(o)}</del> → <ins>${brief(n)}</ins>`}</div>`).join('')}</details>`;
+      $('fields').hidden=false;
+    }
+  }
+}
+const image=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+async function renderMedia(){
+  const out=$('out'),a=media.a,b=media.b,mine=seq;
+  if(!has('a')||!has('b')){out.innerHTML=message(`Now add the ${has('a')?'changed':'original'} version`);return}
+  if(a?.kind==='image'&&b?.kind==='image'){
+    out.innerHTML=message('Comparing images…');
+    const[i,j]=await Promise.all([image(a.url),image(b.url)]);
+    if(mine!==seq)return;
+    const W=Math.max(i.width,j.width),H=Math.max(i.height,j.height),k=Math.min(1,1600/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k));
+    const draw=im=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,im.width*k,im.height*k);return c};
+    const ca=draw(i),cb=draw(j),da=ca.getContext('2d').getImageData(0,0,w,h).data,db=cb.getContext('2d').getImageData(0,0,w,h).data;
+    const cd=document.createElement('canvas');cd.width=w;cd.height=h;
+    const g=cd.getContext('2d'),img=g.createImageData(w,h),d=img.data;let n=0;
+    for(let p=0;p<d.length;p+=4){
+      const diffHere=Math.abs(da[p]-db[p])+Math.abs(da[p+1]-db[p+1])+Math.abs(da[p+2]-db[p+2])+Math.abs(da[p+3]-db[p+3])>24;
+      if(diffHere){n++;d.set([255,0,150,255],p)}else d.set([db[p],db[p+1],db[p+2],db[p+3]*.25],p);
+    }
+    g.putImageData(img,0,0);
+    const pct=n/(w*h)*100;
+    $('stats').innerHTML='';
+    out.innerHTML=`<div class="img"><div class="seg">${[['side','Side by side'],['slide','Slider'],['pix','Changed pixels']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${v===imgView}">${t}</button>`).join('')}</div><div>${n?`${pct<.1?'Under 0.1':pct.toFixed(1)}% of pixels differ`:'No visible pixel differences'}. ${i.width}×${i.height} and ${j.width}×${j.height}.</div><div class="view"></div></div>`;
+    const box=out.querySelector('.view');box.style.cssText='width:100%;display:flex;flex-direction:column;align-items:center;gap:10px';
+    const set=v=>{
+      imgView=v;for(const x of out.querySelectorAll('[data-v]'))x.setAttribute('aria-pressed',x.dataset.v===v);
+      if(v==='side')box.innerHTML=`<div class="pair"><figure><img alt="Original" src="${a.url}"><figcaption>− Original</figcaption></figure><figure><img alt="Changed" src="${b.url}"><figcaption>+ Changed</figcaption></figure></div>`;
+      else if(v==='pix'){box.innerHTML='<div class="stack"></div>';box.firstChild.append(cd)}
+      else{
+        box.innerHTML='<div class="stack"></div><input type="range" min="0" max="100" value="50" aria-label="Reveal the changed image"><span class="dim">Original on the left, changed on the right</span>';
+        box.firstChild.append(ca,cb);const r=box.querySelector('input'),f=()=>cb.style.clipPath=`inset(0 0 0 ${r.value}%)`;r.oninput=f;f();
+      }
+    };
+    for(const x of out.querySelectorAll('[data-v]'))x.onclick=()=>set(x.dataset.v);
+    set(imgView);
+  }else if(a&&b){
+    const same=a.hash===b.hash;
+    out.innerHTML=message(same?'The two files are identical':'The two files are different',`${esc(names.a)}: ${size(a.size)}<br>${esc(names.b)}: ${size(b.size)}<br>${same?'':'This kind of file can only be checked byte by byte.'}`);
+  }else out.innerHTML=message("These two can't be compared",'Use two images, two files of the same kind, or text on both sides.');
+}
+// ---- opening files
+const libs={};
+const script=src=>libs[src]||=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];s.remove();no(Error('load'))};document.head.append(s)});
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/';
+async function pdfText(buf){
+  await script(CDN+'pdf.js/3.11.174/pdf.min.js');
+  await script(CDN+'pdf.js/3.11.174/pdf.worker.min.js');
+  const doc=await pdfjsLib.getDocument({data:buf}).promise,all=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const items=(await(await doc.getPage(p)).getTextContent()).items;
+    let line='',y=null;
+    for(const it of items){
+      if(y!==null&&Math.abs(it.transform[5]-y)>2){all.push(line.trimEnd());line=''}
+      line+=it.str;y=it.transform[5];
+    }
+    all.push(line.trimEnd());
+  }
+  return all.filter(Boolean).join('\n');
+}
+async function read(f){
+  if(f.size>15e6)throw Error(f.name+' is over 15 MB. Try a smaller file.');
+  if(/^image\/(png|jpe?g|gif|webp|bmp|svg)/.test(f.type)&&!/svg/.test(f.type)){
+    const url=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});
+    await image(url);
+    return{media:{kind:'image',url,size:f.size,hash:url}};
+  }
+  const buf=await f.arrayBuffer();
+  const binary=()=>{let h=0x811c9dc5,s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return{media:{kind:'binary',size:f.size,hash:s}}};
+  const ext=f.name.split('.').pop().toLowerCase();
+  if(ext==='pdf'||ext==='docx'){
+    const copy=()=>buf.slice(0);
+    let text;
+    try{
+      if(ext==='pdf')text=await pdfText(copy());
+      else{await script(CDN+'mammoth/1.6.0/mammoth.browser.min.js');text=(await mammoth.extractRawText({arrayBuffer:copy()})).value.replace(/\n\n/g,'\n')}
+    }catch{throw Error(`Couldn't read the text in ${f.name}. It may be damaged or password protected.`)}
+    if(!text.trim())throw Error(`${f.name} has no selectable text. If it's a scan, compare it as images.`);
+    return{text};
+  }
+  const text=new TextDecoder().decode(buf);
+  return text.includes('\0')?binary():{text};
+}
+async function load(list,side){
+  const files=[...list].slice(0,2);
+  for(let i=0;i<files.length;i++){
+    const s=files.length>1?'ab'[i]:side,f=files[i];
+    try{
+      if(/\.(pdf|docx)$/i.test(f.name))toast('Reading '+f.name+'…');
+      const r=await read(f);
+      media[s]=r.media||null;$(s).value=r.text||'';names[s]=f.name;$('toast').hidden=true;
+    }catch(e){toast(e.message&&e.message!=='load'?e.message:`Couldn't open ${f.name}.`)}
+  }
+  sample=false;
+  refresh();
+}
+function position(){
+  const n=starts.length;
+  $('pos').textContent=n?`${cur<0?'–':cur+1} of ${n}`:'0 of 0';
+  $('prev').disabled=$('next').disabled=!n;
+}
+function drawMap(){
+  const out=$('out'),h=out.scrollHeight;
+  $('map').hidden=!starts.length;
+  if(!starts.length){$('map').innerHTML='';return}
+  const top=out.getBoundingClientRect().top-out.scrollTop;
+  let m='';
+  for(const r of out.querySelectorAll('tr[data-c]')){
+    const b=r.getBoundingClientRect(),at=`top:${(b.top-top)/h*100}%;height:${b.height/h*100}%`;
+    if(r.querySelector('.del'))m+=`<i class="d" style="${at}"></i>`;
+    if(r.querySelector('td.add'))m+=`<i class="a" style="${at}"></i>`;
+  }
+  $('map').innerHTML=m+'<i class="v"></i>';viewport();
+}
+function viewport(){
+  const out=$('out'),v=$('map').querySelector('.v');
+  if(v){v.style.top=out.scrollTop/out.scrollHeight*100+'%';v.style.height=Math.min(1,out.clientHeight/out.scrollHeight)*100+'%';v.hidden=out.scrollHeight<=out.clientHeight+1}
+}
+function patch(){
+  let h=`--- ${name('a')}\n+++ ${name('b')}\n`,i=0;
+  const at=ops.map((o,k)=>o[0]!==' '?k:-1).filter(k=>k>=0);
+  while(i<at.length){
+    let j=i;while(j+1<at.length&&at[j+1]-at[j]<=7)j++;
+    const part=ops.slice(Math.max(0,at[i]-3),at[j]+4);
+    const na=part.filter(o=>o[0]!=='+').length,nb=part.filter(o=>o[0]!=='-').length;
+    h+=`@@ -${part[0][1]+(na?1:0)},${na} +${part[0][2]+(nb?1:0)},${nb} @@\n`;
+    for(const[t,x,y]of part)h+=t+(t==='+'?B[y]:A[x])+'\n';
+    i=j+1;
+  }
+  return h;
+}
+// ---- controls
+const state=()=>({a:$('a').value,b:$('b').value,view,kind,ws:$('ws').checked,cs:$('cs').checked,fold:$('fold').checked,wrap:$('wrapl').checked,names:{...names},sample});
+const refresh=()=>{opened.clear();clearTimeout(timer);render()};
+function press(){
+  $('split').setAttribute('aria-pressed',view==='split');$('uni').setAttribute('aria-pressed',view==='uni');
+  $('kind').value=kind;
+}
+$('split').onclick=()=>{view='split';press();refresh()};$('uni').onclick=()=>{view='uni';press();refresh()};
+$('kind').onchange=e=>{kind=e.target.value;refresh()};
+for(const id of['ws','cs','fold','wrapl'])$(id).onchange=refresh;
+for(const s of['a','b']){
+  const p=$('p'+s);
+  $(s).oninput=()=>{names[s]='';sample=false;opened.clear();chrome();clearTimeout(timer);timer=setTimeout(render,250)};
+  $('f'+s).onchange=e=>{load(e.target.files,s);e.target.value=''};
+  $('r'+s).onclick=()=>{media[s]=null;names[s]='';$(s).value='';refresh();$(s).focus()};
+  p.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();p.classList.add('drop')}};
+  p.ondragleave=e=>{if(!p.contains(e.relatedTarget))p.classList.remove('drop')};
+  p.ondrop=e=>{p.classList.remove('drop');if(e.dataTransfer.files.length){e.preventDefault();load(e.dataTransfer.files,s)}};
+}
+addEventListener('paste',e=>{
+  const f=e.clipboardData?.files[0];
+  if(f){e.preventDefault();load([f],e.target.id==='b'||(e.target.id!=='a'&&has('a'))?'b':'a')}
+});
+for(const ev of['dragover','drop'])addEventListener(ev,e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});
+function goto(i){
+  if(!starts.length)return;
+  starts[cur]?.classList.remove('cur');
+  cur=(i+starts.length)%starts.length;
+  const r=starts[cur],out=$('out');r.classList.add('cur');
+  out.scrollTop+=r.getBoundingClientRect().top-out.getBoundingClientRect().top-out.clientHeight/3;
+  out.scrollIntoView({block:'nearest'});
+  position();
+}
+const next=()=>goto(cur+1),prev=()=>goto(cur<0?-1:cur-1);
+$('next').onclick=next;$('prev').onclick=prev;
+addEventListener('keydown',e=>{
+  if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();e.key==='ArrowDown'?next():prev();return}
+  if(e.target.matches('textarea,select,input')||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='n')next();else if(e.key==='p')prev();
+});
+$('out').onscroll=viewport;
+$('map').onclick=e=>{const m=$('map').getBoundingClientRect(),out=$('out');out.scrollTop=(e.clientY-m.top)/m.height*out.scrollHeight-out.clientHeight/2};
+new ResizeObserver(()=>drawMap()).observe($('out'));
+$('out').onclick=e=>{const g=e.target.closest('.gap');if(g){const top=$('out').scrollTop;opened.add(+g.dataset.from);render();$('out').scrollTop=top}};
+function restore(d){
+  $('a').value=d.a;$('b').value=d.b;Object.assign(names,d.names||{a:'',b:''});Object.assign(media,d.media||{a:null,b:null});sample=!!d.sample;
+}
+$('swap').onclick=()=>{[$('a').value,$('b').value]=[$('b').value,$('a').value];[names.a,names.b]=[names.b,names.a];[media.a,media.b]=[media.b,media.a];refresh()};
+$('clear').onclick=()=>{
+  undoState={...state(),media:{...media}};restore({a:'',b:''});refresh();
+  toast('Both sides cleared',true);$('a').focus();
+};
+$('undo').onclick=()=>{if(undoState){restore(undoState);refresh();undoState=null}$('toast').hidden=true};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(patch());toast('Patch copied')}catch{toast('Your browser blocked copying')}};
+const base={service:"billing-api",version:"2.3.0",port:8080,logLevel:"info",database:{host:"db.internal",port:5432,pool:{min:2,max:10},ssl:false},cache:{enabled:true,ttlSeconds:300},features:["invoices","refunds"],retry:{attempts:3,backoffMs:500}};
+const next_={...base,version:"2.4.0",logLevel:"warn",database:{...base.database,pool:{min:2,max:20},ssl:true},cache:{enabled:true,ttlSeconds:600},features:["invoices","refunds","credit-notes"],rateLimit:{perMinute:120}};
+delete next_.retry;
+const SAMPLE=[JSON.stringify(base,null,2),JSON.stringify(next_,null,2)];
+// theme follows the device until the user picks one; the choice isn't saved
+function theme(light){
+  document.documentElement.classList.toggle('light',light);
+  for(const b of $('themes').children)b.setAttribute('aria-pressed',(b.dataset.t==='light')===light);
+}
+$('themes').onclick=e=>{const t=e.target.dataset?.t;if(t)theme(t==='light')};
+theme(matchMedia('(prefers-color-scheme: light)').matches);
+function start(d){
+  const saved=d&&'a'in d;
+  if(saved){restore(d);for(const k of['ws','cs','fold'])$(k).checked=d[k];$('wrapl').checked=d.wrap??true}
+  else restore({a:SAMPLE[0],b:SAMPLE[1],sample:true});
+  view=saved&&d.view||(innerWidth<=700?'uni':'split');kind=saved&&d.kind||'auto';press();render();
+}
+start({});
+</script>
+</body>
+</html>
