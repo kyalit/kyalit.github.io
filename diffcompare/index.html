@@ -15,38 +15,31 @@
 --kw:#3b4cc0;--str:#a15c00;--num:#0b6ea8;--com:#7a879c;--glow1:#dbe7fb;--glow2:#d7f1ee;--stripe:#14213a0d;--soft:#4b5b75;--shade:#8894a8;color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;color:var(--ink);font:14px/1.45 var(--ui);background:radial-gradient(70% 50% at 15% 0,var(--glow1),transparent 70%),radial-gradient(50% 40% at 100% 10%,var(--glow2),transparent 70%),var(--bg) fixed;min-height:100vh}
-.wrap{max-width:1480px;margin:0 auto;padding:28px 32px 40px}
+.wrap{max-width:1480px;margin:0 auto;padding:16px 32px 40px}
 button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 button:hover:not(:disabled),select:hover{border-color:var(--accent)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 input[type=file]{position:absolute;opacity:0;width:1px}input[type=checkbox]{accent-color:var(--addk);width:16px;height:16px;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media(max-width:700px){.wrap{padding:16px 12px 28px}}
+@media(max-width:700px){.wrap{padding:12px 12px 28px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <style>
-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 24px;margin-bottom:20px}
-h1{margin:0;font:800 44px/1.05 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
+h1{margin:0 auto 0 0;font:800 26px/1.1 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em}
 h1 span{background:linear-gradient(90deg,var(--delk),#ff9a5b 45%,var(--addk));-webkit-background-clip:text;background-clip:text;color:transparent}
-#lead{margin:8px 0 0;color:var(--mute)}
-.side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:470px}
-.private{display:flex;gap:12px;align-items:flex-start;padding:11px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--addk) 55%,transparent);background:color-mix(in srgb,var(--addk) 11%,transparent);color:var(--addk)}
-.private svg{flex:none;margin-top:1px}
-.private b{display:block;color:var(--ink);font-size:15px}.private span{color:var(--soft);font-size:13.5px;line-height:1.45}
-.side .seg button{padding:5px 14px}
-.tag{margin:0;color:var(--mute);font-size:14px}
-@media(max-width:700px){h1{font-size:32px}.side{align-items:stretch;max-width:none}.side .seg{align-self:flex-end}.tag{display:none}}
+.private{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--addk) 50%,transparent);background:color-mix(in srgb,var(--addk) 10%,transparent);color:var(--addk);font-size:13.5px;cursor:help}
+.private span{color:var(--soft)}.private b{color:var(--ink);font-weight:600}
+#themes button{padding:4px 12px}
+@media(max-width:560px){.private{order:3;width:100%;justify-content:center}}
 </style>
 <header>
- <div><h1>Diff <span>Compare</span></h1><p id="lead">Filled with two sample configs so you can see it working. Paste over them with your own.</p></div>
- <div class="side">
-  <div class="seg" id="themes" role="group" aria-label="Theme"><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
-  <div class="private"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Private by design</b><span>Nothing is uploaded or stored. Your text and files are compared on this device and disappear when you close or reload the page.</span></div></div>
-  <p class="tag">Compares text, code, JSON, Word, PDF and images.</p>
- </div>
+ <h1>Diff <span>Compare</span></h1>
+ <div class="private" title="Your text and files are compared on this device and disappear when you close or reload the page."><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Private:</b> nothing is uploaded or stored</span></div>
+ <div class="seg" id="themes" role="group" aria-label="Theme"><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
 </header>
 <style>
 #editors{display:grid;grid-template-columns:1fr 1fr;gap:20px}
@@ -62,15 +55,15 @@ h1 span{background:linear-gradient(90deg,var(--delk),#ff9a5b 45%,var(--addk));-w
 .link:hover{filter:brightness(1.2)}
 .link:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
 textarea{display:block;width:100%;height:240px;min-height:120px;resize:vertical;border:0;outline:0;background:none;color:var(--ink);padding:12px 14px;font:13px/1.65 var(--mono);white-space:pre;overflow:auto;tab-size:4}
-textarea::placeholder{color:var(--mute)}
+textarea::placeholder{color:var(--mute)}textarea:placeholder-shown{white-space:pre-wrap}
 .thumb{height:240px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:var(--mute);overflow:hidden}
 .thumb img{max-width:100%;max-height:100%}
 .pane.drop::after{content:"Drop to open this file";position:absolute;inset:6px;display:grid;place-items:center;border:2px dashed var(--side);border-radius:10px;background:var(--card);opacity:.96;pointer-events:none;font-weight:700;font-size:17px}
 @media(max-width:800px){#editors{grid-template-columns:1fr;gap:12px}textarea,.thumb{height:180px}}
 </style>
 <div id="editors">
- <div class="pane" id="pa"><div class="ph"><label class="t" for="a">Original</label><span class="meta" id="ma"></span><span class="links"><button class="link" id="ra" hidden>Remove file</button><label class="link">Open file<input type="file" id="fa" multiple></label></span></div><textarea id="a" spellcheck="false" placeholder="Paste the original, or drop a file here"></textarea><div class="thumb" id="ta" hidden></div></div>
- <div class="pane" id="pb"><div class="ph"><label class="t" for="b">Changed</label><span class="meta" id="mb"></span><span class="links"><button class="link" id="rb" hidden>Remove file</button><label class="link">Open file<input type="file" id="fb" multiple></label></span></div><textarea id="b" spellcheck="false" placeholder="Paste the changed version, or drop a file here"></textarea><div class="thumb" id="tb" hidden></div></div>
+ <div class="pane" id="pa"><div class="ph"><label class="t" for="a">Original</label><span class="meta" id="ma"></span><span class="links"><button class="link" id="ra" hidden>Remove file</button><label class="link">Open file<input type="file" id="fa" multiple></label></span></div><textarea id="a" spellcheck="false" placeholder="Paste the original text, code or JSON, or drop a Word, PDF or image file"></textarea><div class="thumb" id="ta" hidden></div></div>
+ <div class="pane" id="pb"><div class="ph"><label class="t" for="b">Changed</label><span class="meta" id="mb"></span><span class="links"><button class="link" id="rb" hidden>Remove file</button><label class="link">Open file<input type="file" id="fb" multiple></label></span></div><textarea id="b" spellcheck="false" placeholder="Paste the changed version, or drop the matching file"></textarea><div class="thumb" id="tb" hidden></div></div>
 </div>
 <style>
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:22px 0 14px}
@@ -315,8 +308,7 @@ function paint(cell){
 function chrome(){
   const isMedia=!!(media.a||media.b);
   document.body.classList.toggle('media',isMedia);
-  $('lead').hidden=!sample;
-  $('clear').disabled=!has('a')&&!has('b');
+  $('clear').disabled=$('swap').disabled=!has('a')&&!has('b');
   for(const s of['a','b']){
     const m=media[s],n=lines($(s).value).length;
     $('m'+s).textContent=m?`${names[s]}, ${size(m.size)}`:[names[s],n?`${n} line${n>1?'s':''}`:''].filter(Boolean).join(', ');
@@ -574,10 +566,6 @@ $('clear').onclick=()=>{
 };
 $('undo').onclick=()=>{if(undoState){restore(undoState);refresh();undoState=null}$('toast').hidden=true};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(patch());toast('Patch copied')}catch{toast('Your browser blocked copying')}};
-const base={service:"billing-api",version:"2.3.0",port:8080,logLevel:"info",database:{host:"db.internal",port:5432,pool:{min:2,max:10},ssl:false},cache:{enabled:true,ttlSeconds:300},features:["invoices","refunds"],retry:{attempts:3,backoffMs:500}};
-const next_={...base,version:"2.4.0",logLevel:"warn",database:{...base.database,pool:{min:2,max:20},ssl:true},cache:{enabled:true,ttlSeconds:600},features:["invoices","refunds","credit-notes"],rateLimit:{perMinute:120}};
-delete next_.retry;
-const SAMPLE=[JSON.stringify(base,null,2),JSON.stringify(next_,null,2)];
 // theme follows the device until the user picks one; the choice isn't saved
 function theme(light){
   document.documentElement.classList.toggle('light',light);
@@ -588,7 +576,6 @@ theme(matchMedia('(prefers-color-scheme: light)').matches);
 function start(d){
   const saved=d&&'a'in d;
   if(saved){restore(d);for(const k of['ws','cs','fold'])$(k).checked=d[k];$('wrapl').checked=d.wrap??true}
-  else restore({a:SAMPLE[0],b:SAMPLE[1],sample:true});
   view=saved&&d.view||(innerWidth<=700?'uni':'split');kind=saved&&d.kind||'auto';press();render();
 }
 start({});
