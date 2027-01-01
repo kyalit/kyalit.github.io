@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diff Compare</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%22284%22%20height%3D%22364%22%20rx%3D%2260%22%20fill%3D%22%23ff6b5b%22/%3E%3Crect%20x%3D%22196%22%20y%3D%22116%22%20width%3D%22300%22%20height%3D%22380%22%20rx%3D%2260%22%20fill%3D%22%232dd4bf%22%20stroke%3D%22%230a1424%22%20stroke-width%3D%2224%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22170%22%20width%3D%22156%22%20height%3D%2244%22%20rx%3D%2222%22%20fill%3D%22%230a1424%22/%3E%3Crect%20x%3D%22268%22%20y%3D%22284%22%20width%3D%22156%22%20height%3D%2244%22%20rx%3D%2222%22%20fill%3D%22%230a1424%22/%3E%3Crect%20x%3D%22324%22%20y%3D%22228%22%20width%3D%2244%22%20height%3D%22156%22%20rx%3D%2222%22%20fill%3D%22%230a1424%22/%3E%3C/svg%3E">
 <meta name="claude:search" content="A side-by-side diff checker for text, code, JSON, Word documents, PDFs and images. Paste, drop or open two versions and see added and removed lines in split or unified view, with word highlights, changed JSON fields, an image slider and changed pixels, on a dark navy editor-style page.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap">
 <style>
@@ -29,16 +30,17 @@ input[type=file]{position:absolute;opacity:0;width:1px}input[type=checkbox]{acce
 <div class="wrap">
 <style>
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:14px}
-h1{margin:0 auto 0 0;font:800 26px/1.1 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em}
-h1 span{background:linear-gradient(90deg,var(--delk),#ff9a5b 45%,var(--addk));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font:800 26px/1.1 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em}
+.logo{width:32px;height:32px;flex:none}
+h1 .g{background:linear-gradient(90deg,var(--delk),#ff9a5b 45%,var(--addk));-webkit-background-clip:text;background-clip:text;color:transparent}
 .private{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--addk) 50%,transparent);background:color-mix(in srgb,var(--addk) 10%,transparent);color:var(--addk);font-size:13.5px;cursor:help}
 .private span{color:var(--soft)}.private b{color:var(--ink);font-weight:600}
 #themes button{padding:4px 12px}
 @media(max-width:560px){.private{order:3;width:100%;justify-content:center}}
 </style>
 <header>
- <h1>Diff <span>Compare</span></h1>
- <div class="private" title="Your text and files are compared on this device and disappear when you close or reload the page."><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Private:</b> Nothing is uploaded or stored</span></div>
+ <h1><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect x="16" y="16" width="284" height="364" rx="60" fill="#ff6b5b"/><rect x="196" y="116" width="300" height="380" rx="60" fill="#2dd4bf" stroke="var(--bg)" stroke-width="24"/><rect x="80" y="170" width="156" height="44" rx="22" fill="#0a1424"/><rect x="268" y="284" width="156" height="44" rx="22" fill="#0a1424"/><rect x="324" y="228" width="44" height="156" rx="22" fill="#0a1424"/></svg><span>Diff <span class="g">Compare</span></span></h1>
+ <div class="private" title="Your text and files are compared on this device and disappear when you close or reload the page."><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Private:</b> nothing is uploaded or stored</span></div>
  <div class="seg" id="themes" role="group" aria-label="Theme"><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
 </header>
 <style>
